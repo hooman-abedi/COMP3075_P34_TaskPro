@@ -51,6 +51,8 @@ private val DarkColors = darkColorScheme(
 fun TaskProTheme(darkTheme: Boolean = false, content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
+        typography = AppTypography,
+        shapes = AppShapes,
         content = content
     )
 }

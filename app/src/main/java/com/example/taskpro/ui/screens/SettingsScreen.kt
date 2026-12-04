@@ -17,7 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.taskpro.ui.components.*
 
-/** Settings: name, dark theme (FR-11), reminders (FR-10), demo data, about. */
+/** Settings: name, dark theme (FR-11), reminders (FR-10), demo data and a link to About. */
 @Composable
 fun SettingsScreen(
     studentName: String,
@@ -27,7 +27,8 @@ fun SettingsScreen(
     onDarkThemeChange: (Boolean) -> Unit,
     onRemindersChange: (Boolean) -> Unit,
     onLoadSampleData: () -> Unit,
-    onClearData: () -> Unit
+    onClearData: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     var name by remember(studentName) { mutableStateOf(studentName) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -92,19 +93,23 @@ fun SettingsScreen(
         }
 
         Card(
+            onClick = onOpenAbout,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             shape = RoundedCornerShape(22.dp)
         ) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("TaskPro – Student Planner", style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text("COMP3074 Final Project • Team P34 • Version 1.0",
-                    color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(
-                    "Martins Maduabuchi, Hooman Abedi, Bak Aghedo, Winthrop Oviosun",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Info, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("About TaskPro", style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("Version $APP_VERSION • Team P34 members",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                Icon(Icons.Filled.ChevronRight, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
         }
     }

@@ -18,6 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -28,11 +31,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.taskpro.ui.screens.AboutScreen
 import com.example.taskpro.ui.screens.CalendarScreen
 import com.example.taskpro.ui.screens.CourseDetailScreen
 import com.example.taskpro.ui.screens.CoursesScreen
 import com.example.taskpro.ui.screens.DashboardScreen
 import com.example.taskpro.ui.screens.SettingsScreen
+import com.example.taskpro.ui.screens.SplashScreen
 import com.example.taskpro.ui.screens.TaskDetailScreen
 import com.example.taskpro.ui.screens.TaskEditScreen
 import com.example.taskpro.ui.screens.TaskListScreen
@@ -45,6 +50,7 @@ object Routes {
     const val CALENDAR = "calendar"
     const val TASKS = "tasks"
     const val SETTINGS = "settings"
+    const val ABOUT = "about"
     const val COURSE_DETAIL = "course/{courseId}"
     const val TASK_DETAIL = "task/{taskId}"
     const val TASK_EDIT = "editTask?taskId={taskId}&courseId={courseId}&date={date}"
@@ -68,6 +74,13 @@ private val bottomItems = listOf(
 
 @Composable
 fun TaskProApp(viewModel: TaskViewModel) {
+    // Splash screen with the logo when the app starts (kept dismissed after rotation).
+    var showSplash by rememberSaveable { mutableStateOf(true) }
+    if (showSplash) {
+        SplashScreen(onFinished = { showSplash = false })
+        return
+    }
+
     val navController = rememberNavController()
     val tasks by viewModel.tasks.collectAsState()
     val courses by viewModel.courses.collectAsState()
@@ -170,8 +183,13 @@ fun TaskProApp(viewModel: TaskViewModel) {
                     onDarkThemeChange = viewModel::setDarkTheme,
                     onRemindersChange = viewModel::setRemindersEnabled,
                     onLoadSampleData = viewModel::loadSampleData,
-                    onClearData = viewModel::clearAllData
+                    onClearData = viewModel::clearAllData,
+                    onOpenAbout = { navController.navigate(Routes.ABOUT) }
                 )
+            }
+
+            composable(Routes.ABOUT) {
+                AboutScreen(onBack = { navController.popBackStack() })
             }
 
             composable(
