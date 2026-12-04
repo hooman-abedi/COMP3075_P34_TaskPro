@@ -36,11 +36,13 @@ fun TaskListScreen(
     var filter by rememberSaveable { mutableStateOf(TaskFilter.TODO) }
     var sort by rememberSaveable { mutableStateOf(TaskSort.DUE_DATE) }
     var courseFilter by rememberSaveable { mutableStateOf<Int?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
     var sortMenu by remember { mutableStateOf(false) }
 
     val now = DateUtils.now()
     val visible = tasks
         .filter { courseFilter == null || it.task.courseId == courseFilter }
+        .filter { matchesSearch(it, query) }
         .filter {
             val t = it.task
             when (filter) {
@@ -94,6 +96,23 @@ fun TaskListScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Search tasks, notes or courses") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+            )
+            Spacer(Modifier.height(8.dp))
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -131,8 +150,11 @@ fun TaskListScreen(
             if (visible.isEmpty()) {
                 EmptyState(
                     Icons.Filled.CheckCircle, "No tasks here",
-                    if (courses.isEmpty()) "Add a course first, then add tasks to it."
-                    else "Try another filter or add a new task."
+                    when {
+                        courses.isEmpty() -> "Add a course first, then add tasks to it."
+                        query.isNotBlank() -> "No tasks match \"$query\"."
+                        else -> "Try another filter or add a new task."
+                    }
                 )
             } else {
                 LazyColumn(
@@ -146,4 +168,14 @@ fun TaskListScreen(
             }
         }
     }
+}
+
+/** Search matches the task title, its notes, or its course code / name (case-insensitive). */
+private fun matchesSearch(item: TaskItem, query: String): Boolean {
+    val q = query.trim()
+    if (q.isEmpty()) return true
+    return item.task.title.contains(q, ignoreCase = true) ||
+        item.task.notes.contains(q, ignoreCase = true) ||
+        (item.course?.code?.contains(q, ignoreCase = true) ?: false) ||
+        (item.course?.name?.contains(q, ignoreCase = true) ?: false)
 }

@@ -2,6 +2,7 @@
 
 package com.example.taskpro.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,8 +16,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.taskpro.data.Priority
 import com.example.taskpro.data.ReminderOption
 import com.example.taskpro.ui.TaskItem
 import com.example.taskpro.ui.components.*
@@ -43,6 +46,15 @@ fun TaskDetailScreen(
     }
     val task = item.task
     var confirmDelete by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val share = {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, shareSubject(item))
+            putExtra(Intent.EXTRA_TEXT, shareText(item))
+        }
+        context.startActivity(Intent.createChooser(intent, "Share task"))
+    }
     val overdue = DateUtils.isOverdue(task.dueDate, task.isCompleted)
 
     Column(
@@ -50,6 +62,9 @@ fun TaskDetailScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         BackHeader("Task Details", onBack) {
+            IconButton(onClick = share) {
+                Icon(Icons.Filled.Share, contentDescription = "Share task")
+            }
             IconButton(onClick = { onEdit(task.id) }) {
                 Icon(Icons.Filled.Edit, contentDescription = "Edit task")
             }
@@ -97,6 +112,15 @@ fun TaskDetailScreen(
             Text(if (task.isCompleted) "Mark as Incomplete" else "Mark as Completed")
         }
         OutlinedButton(
+            onClick = share,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Icon(Icons.Filled.Share, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Share Task")
+        }
+        OutlinedButton(
             onClick = { confirmDelete = true },
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp),
@@ -134,5 +158,23 @@ private fun DetailRow(icon: ImageVector, label: String, value: String, onClick: 
             Icon(Icons.Filled.ChevronRight, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+private fun shareSubject(item: TaskItem): String =
+    listOfNotNull(item.course?.code, item.task.title).joinToString(" – ")
+
+/** Plain-text summary that can be sent by email, SMS or any messaging app. */
+private fun shareText(item: TaskItem): String {
+    val task = item.task
+    return buildString {
+        appendLine(task.title)
+        item.course?.let { appendLine("Course: ${it.code} – ${it.name}") }
+        appendLine("Due: ${DateUtils.formatDateTime(task.dueDate)}")
+        appendLine("Priority: ${Priority.from(task.priority).label}")
+        appendLine("Status: ${if (task.isCompleted) "Completed" else "To do"}")
+        if (task.notes.isNotBlank()) appendLine("Notes: ${task.notes}")
+        appendLine()
+        append("Shared from TaskPro – Student Planner")
     }
 }
