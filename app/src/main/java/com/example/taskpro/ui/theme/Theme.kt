@@ -14,6 +14,7 @@ private val Ink = Color(0xFF152238)
 val HighRed = Color(0xFFD83D4D)
 val MediumOrange = Color(0xFFED9A20)
 val LowGreen = Color(0xFF179B70)
+val HolidayPurple = Color(0xFF9B51E0)
 
 private val LightColors = lightColorScheme(
     primary = Blue,

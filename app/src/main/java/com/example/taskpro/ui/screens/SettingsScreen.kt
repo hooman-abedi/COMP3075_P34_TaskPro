@@ -23,9 +23,11 @@ fun SettingsScreen(
     studentName: String,
     darkTheme: Boolean,
     remindersEnabled: Boolean,
+    showHolidays: Boolean,
     onNameChange: (String) -> Unit,
     onDarkThemeChange: (Boolean) -> Unit,
     onRemindersChange: (Boolean) -> Unit,
+    onShowHolidaysChange: (Boolean) -> Unit,
     onLoadSampleData: () -> Unit,
     onClearData: () -> Unit,
     onOpenAbout: () -> Unit
@@ -64,6 +66,9 @@ fun SettingsScreen(
                 HorizontalDivider()
                 SwitchRow(Icons.Filled.Notifications, "Deadline reminders",
                     "Notify me before tasks are due", remindersEnabled, onRemindersChange)
+                HorizontalDivider()
+                SwitchRow(Icons.Filled.Celebration, "Public holidays",
+                    "Show Ontario holidays on the calendar (needs internet)", showHolidays, onShowHolidaysChange)
             }
         }
 

@@ -34,7 +34,8 @@ private val builtWith = listOf(
     "Kotlin & Jetpack Compose (Material 3)",
     "Navigation Compose",
     "Room database (offline storage)",
-    "AlarmManager notifications"
+    "AlarmManager notifications",
+    "Nager.Date public holidays API (date.nager.at)"
 )
 
 /** About screen: app info and the names of all team members. */

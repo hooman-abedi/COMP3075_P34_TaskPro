@@ -88,6 +88,14 @@ fun TaskProApp(viewModel: TaskViewModel) {
     val studentName by viewModel.studentName.collectAsState()
     val darkTheme by viewModel.darkTheme.collectAsState()
     val remindersEnabled by viewModel.remindersEnabled.collectAsState()
+    val showHolidays by viewModel.showHolidays.collectAsState()
+    val holidays by viewModel.holidays.collectAsState()
+    val holidayMessage by viewModel.holidayMessage.collectAsState()
+    val today = LocalDate.now()
+    val nextHoliday = holidays.entries
+        .filter { !it.key.isBefore(today) }
+        .minByOrNull { it.key }
+        ?.let { it.key to it.value }
 
     val entry by navController.currentBackStackEntryAsState()
     val currentRoute = entry?.destination?.route
@@ -119,6 +127,7 @@ fun TaskProApp(viewModel: TaskViewModel) {
                     studentName = studentName,
                     tasks = tasks,
                     courseSummaries = summaries,
+                    nextHoliday = nextHoliday,
                     onOpenTask = { navController.navigate(Routes.taskDetail(it)) },
                     onToggle = { viewModel.toggleCompleted(it.task) },
                     onSeeAllTasks = { navController.navigateTopLevel(Routes.TASKS) },
@@ -158,6 +167,10 @@ fun TaskProApp(viewModel: TaskViewModel) {
                 CalendarScreen(
                     tasks = tasks,
                     hasCourses = courses.isNotEmpty(),
+                    holidays = holidays,
+                    holidayMessage = holidayMessage,
+                    onYearShown = viewModel::loadHolidays,
+                    onRetryHolidays = viewModel::retryHolidays,
                     onOpenTask = { navController.navigate(Routes.taskDetail(it)) },
                     onToggle = { viewModel.toggleCompleted(it.task) },
                     onAddTaskOn = { navController.navigate(Routes.addTask(date = it)) }
@@ -179,9 +192,11 @@ fun TaskProApp(viewModel: TaskViewModel) {
                     studentName = studentName,
                     darkTheme = darkTheme,
                     remindersEnabled = remindersEnabled,
+                    showHolidays = showHolidays,
                     onNameChange = viewModel::setStudentName,
                     onDarkThemeChange = viewModel::setDarkTheme,
                     onRemindersChange = viewModel::setRemindersEnabled,
+                    onShowHolidaysChange = viewModel::setShowHolidays,
                     onLoadSampleData = viewModel::loadSampleData,
                     onClearData = viewModel::clearAllData,
                     onOpenAbout = { navController.navigate(Routes.ABOUT) }

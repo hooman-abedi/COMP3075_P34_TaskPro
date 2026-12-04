@@ -20,9 +20,11 @@ import com.example.taskpro.ui.CourseSummary
 import com.example.taskpro.ui.TaskItem
 import com.example.taskpro.ui.components.*
 import com.example.taskpro.ui.theme.HighRed
+import com.example.taskpro.ui.theme.HolidayPurple
 import com.example.taskpro.ui.theme.MediumOrange
 import com.example.taskpro.util.DateUtils
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /** Dashboard (FR-06, FR-12): summary cards, upcoming incomplete tasks and course progress. */
 @Composable
@@ -30,6 +32,7 @@ fun DashboardScreen(
     studentName: String,
     tasks: List<TaskItem>,
     courseSummaries: List<CourseSummary>,
+    nextHoliday: Pair<LocalDate, String>?,
     onOpenTask: (Int) -> Unit,
     onToggle: (TaskItem) -> Unit,
     onSeeAllTasks: () -> Unit,
@@ -112,6 +115,10 @@ fun DashboardScreen(
                 }
             }
 
+            if (nextHoliday != null) {
+                item { NextHolidayCard(nextHoliday.first, nextHoliday.second) }
+            }
+
             if (courseSummaries.isEmpty()) {
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -172,3 +179,29 @@ private fun CourseProgressRow(summary: CourseSummary, onClick: () -> Unit) {
     }
 }
 
+
+/** Next public holiday, loaded from the Nager.Date API. */
+@Composable
+private fun NextHolidayCard(date: LocalDate, name: String) {
+    val days = ChronoUnit.DAYS.between(LocalDate.now(), date)
+    val whenText = when (days) {
+        0L -> "Today"
+        1L -> "Tomorrow"
+        else -> "In $days days"
+    }
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = HolidayPurple.copy(alpha = .12f))
+    ) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Celebration, contentDescription = null, tint = HolidayPurple)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Next holiday: $name", fontWeight = FontWeight.SemiBold, color = HolidayPurple)
+                Text("${DateUtils.formatDate(date)} • $whenText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}

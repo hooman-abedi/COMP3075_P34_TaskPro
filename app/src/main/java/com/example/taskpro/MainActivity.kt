@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.taskpro.data.HolidayRepository
 import com.example.taskpro.data.SettingsStore
 import com.example.taskpro.data.TaskDatabase
 import com.example.taskpro.data.TaskRepository
@@ -30,10 +31,11 @@ class MainActivity : ComponentActivity() {
 
         val repository = TaskRepository(TaskDatabase.getDatabase(applicationContext))
         val settings = SettingsStore(applicationContext)
+        val holidays = HolidayRepository(applicationContext)
 
         setContent {
             val vm: TaskViewModel = viewModel(
-                factory = TaskViewModelFactory(repository, settings, applicationContext)
+                factory = TaskViewModelFactory(repository, settings, holidays, applicationContext)
             )
             val dark by vm.darkTheme.collectAsState()
 

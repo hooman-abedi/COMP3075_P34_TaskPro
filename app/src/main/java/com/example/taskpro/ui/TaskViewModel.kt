@@ -5,16 +5,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.taskpro.data.Course
+import com.example.taskpro.data.HolidayRepository
 import com.example.taskpro.data.SampleData
 import com.example.taskpro.data.SettingsStore
 import com.example.taskpro.data.Task
 import com.example.taskpro.data.TaskRepository
 import com.example.taskpro.notifications.ReminderScheduler
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** A task together with the course it belongs to, ready for the UI. */
 data class TaskItem(val task: Task, val course: Course?)
@@ -28,6 +32,7 @@ data class CourseSummary(val course: Course, val openTasks: Int, val completedTa
 class TaskViewModel(
     private val repository: TaskRepository,
     private val settings: SettingsStore,
+    private val holidayRepository: HolidayRepository,
     private val appContext: Context
 ) : ViewModel() {
 
@@ -55,6 +60,66 @@ class TaskViewModel(
     val studentName: StateFlow<String> = settings.studentName
     val darkTheme: StateFlow<Boolean> = settings.darkTheme
     val remindersEnabled: StateFlow<Boolean> = settings.remindersEnabled
+    val showHolidays: StateFlow<Boolean> = settings.showHolidays
+
+    // ---------- Public holidays (external API) ----------
+
+    private val _holidays = MutableStateFlow<Map<LocalDate, String>>(emptyMap())
+    /** Holiday name for each date (from the Nager.Date API). */
+    val holidays: StateFlow<Map<LocalDate, String>> = _holidays.asStateFlow()
+
+    private val _holidayMessage = MutableStateFlow<String?>(null)
+    /** Shown on the calendar when holidays come from the offline copy or could not be loaded. */
+    val holidayMessage: StateFlow<String?> = _holidayMessage.asStateFlow()
+
+    private val requestedYears = mutableSetOf<Int>()
+
+    init {
+        val thisYear = LocalDate.now().year
+        loadHolidays(thisYear)
+        loadHolidays(thisYear + 1) // so "next holiday" works in December too
+    }
+
+    /** Loads holidays for [year] once (called when the calendar shows a new year). */
+    fun loadHolidays(year: Int) {
+        if (!settings.showHolidays.value || !requestedYears.add(year)) return
+        viewModelScope.launch {
+            val result = holidayRepository.getHolidays(year)
+            when {
+                result.failed -> {
+                    requestedYears.remove(year) // allow "Try again"
+                    _holidayMessage.value = "Couldn't load public holidays. Check your internet connection."
+                }
+                result.fromCache -> _holidayMessage.value = "Offline: showing saved public holidays."
+                else -> if (_holidayMessage.value?.startsWith("Couldn't") == true) _holidayMessage.value = null
+            }
+            if (result.holidays.isNotEmpty()) {
+                val merged = _holidays.value.toMutableMap()
+                result.holidays.groupBy { it.date }.forEach { (date, list) ->
+                    merged[date] = list.joinToString(" / ") { it.name }
+                }
+                _holidays.value = merged
+            }
+        }
+    }
+
+    fun retryHolidays(year: Int) {
+        _holidayMessage.value = null
+        loadHolidays(year)
+    }
+
+    fun setShowHolidays(enabled: Boolean) {
+        settings.setShowHolidays(enabled)
+        if (enabled) {
+            val thisYear = LocalDate.now().year
+            loadHolidays(thisYear)
+            loadHolidays(thisYear + 1)
+        } else {
+            requestedYears.clear()
+            _holidays.value = emptyMap()
+            _holidayMessage.value = null
+        }
+    }
 
     // ---------- Courses (FR-01) ----------
 
@@ -189,12 +254,13 @@ class TaskViewModel(
 class TaskViewModelFactory(
     private val repository: TaskRepository,
     private val settings: SettingsStore,
+    private val holidayRepository: HolidayRepository,
     private val appContext: Context
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(TaskViewModel::class.java)) {
-            return TaskViewModel(repository, settings, appContext) as T
+            return TaskViewModel(repository, settings, holidayRepository, appContext) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

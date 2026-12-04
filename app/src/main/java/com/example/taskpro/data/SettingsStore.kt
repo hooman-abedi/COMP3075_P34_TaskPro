@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Small user preferences (name, dark theme, reminders) saved with SharedPreferences. */
+/** Small user preferences (name, dark theme, reminders, holidays) saved with SharedPreferences. */
 class SettingsStore(context: Context) {
     private val prefs = context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -18,6 +18,9 @@ class SettingsStore(context: Context) {
 
     private val _remindersEnabled = MutableStateFlow(prefs.getBoolean(KEY_REMINDERS, true))
     val remindersEnabled: StateFlow<Boolean> = _remindersEnabled.asStateFlow()
+
+    private val _showHolidays = MutableStateFlow(prefs.getBoolean(KEY_HOLIDAYS, true))
+    val showHolidays: StateFlow<Boolean> = _showHolidays.asStateFlow()
 
     fun setStudentName(name: String) {
         prefs.edit().putString(KEY_NAME, name).apply()
@@ -34,11 +37,17 @@ class SettingsStore(context: Context) {
         _remindersEnabled.value = enabled
     }
 
+    fun setShowHolidays(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_HOLIDAYS, enabled).apply()
+        _showHolidays.value = enabled
+    }
+
     companion object {
         private const val PREFS_NAME = "taskpro_settings"
         private const val KEY_NAME = "student_name"
         private const val KEY_DARK = "dark_theme"
         private const val KEY_REMINDERS = "reminders_enabled"
+        private const val KEY_HOLIDAYS = "show_holidays"
 
         /** Used by broadcast receivers that run without the UI. */
         fun remindersEnabled(context: Context): Boolean =

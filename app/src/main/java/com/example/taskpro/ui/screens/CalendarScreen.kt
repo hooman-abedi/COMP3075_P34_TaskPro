@@ -25,14 +25,22 @@ import androidx.compose.ui.unit.dp
 import com.example.taskpro.ui.TaskItem
 import com.example.taskpro.ui.components.*
 import com.example.taskpro.ui.theme.HighRed
+import com.example.taskpro.ui.theme.HolidayPurple
 import com.example.taskpro.util.DateUtils
 import java.time.LocalDate
 
-/** Month calendar with deadline markers and the tasks of the selected day (FR-08). */
+/**
+ * Month calendar with deadline markers and the tasks of the selected day (FR-08).
+ * Public holidays come from the Nager.Date web API and are shown in purple.
+ */
 @Composable
 fun CalendarScreen(
     tasks: List<TaskItem>,
     hasCourses: Boolean,
+    holidays: Map<LocalDate, String>,
+    holidayMessage: String?,
+    onYearShown: (Int) -> Unit,
+    onRetryHolidays: (Int) -> Unit,
     onOpenTask: (Int) -> Unit,
     onToggle: (TaskItem) -> Unit,
     onAddTaskOn: (LocalDate) -> Unit
@@ -40,6 +48,9 @@ fun CalendarScreen(
     val today = LocalDate.now()
     var selected by rememberSaveable { mutableStateOf(today) }
     var month by rememberSaveable { mutableStateOf(today.withDayOfMonth(1)) }
+
+    // Ask for that year's holidays whenever the calendar moves to a new year.
+    LaunchedEffect(month.year) { onYearShown(month.year) }
 
     val tasksByDay = tasks.groupBy { DateUtils.toLocalDate(it.task.dueDate) }
     val dayTasks = (tasksByDay[selected] ?: emptyList())
@@ -68,6 +79,7 @@ fun CalendarScreen(
                     selected = selected,
                     today = today,
                     tasksByDay = tasksByDay,
+                    holidays = holidays,
                     onPrev = { month = month.minusMonths(1) },
                     onNext = { month = month.plusMonths(1) },
                     onToday = { month = today.withDayOfMonth(1); selected = today },
@@ -79,6 +91,39 @@ fun CalendarScreen(
                     if (selected == today) "Today • ${DateUtils.formatLongDay(selected)}"
                     else DateUtils.formatLongDay(selected)
                 )
+            }
+            if (holidayMessage != null) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.CloudOff, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(holidayMessage, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        if (holidayMessage.startsWith("Couldn't")) {
+                            TextButton(onClick = { onRetryHolidays(month.year) }) { Text("Try again") }
+                        }
+                    }
+                }
+            }
+            val holidayName = holidays[selected]
+            if (holidayName != null) {
+                item {
+                    Card(
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(containerColor = HolidayPurple.copy(alpha = .14f))
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Celebration, contentDescription = null, tint = HolidayPurple)
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(holidayName, fontWeight = FontWeight.SemiBold, color = HolidayPurple)
+                                Text("Public holiday (Ontario)", style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
             }
             if (dayTasks.isEmpty()) {
                 item {
@@ -100,6 +145,7 @@ private fun MonthCard(
     selected: LocalDate,
     today: LocalDate,
     tasksByDay: Map<LocalDate, List<TaskItem>>,
+    holidays: Map<LocalDate, String>,
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onToday: () -> Unit,
@@ -142,6 +188,7 @@ private fun MonthCard(
                                     isSelected = day == selected,
                                     isToday = day == today,
                                     tasks = tasksByDay[day].orEmpty(),
+                                    isHoliday = holidays.containsKey(day),
                                     onClick = { onSelect(day) }
                                 )
                             }
@@ -149,7 +196,13 @@ private fun MonthCard(
                     }
                 }
             }
-            TextButton(onClick = onToday, modifier = Modifier.align(Alignment.End)) { Text("Today") }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                LegendDot(MaterialTheme.colorScheme.primary, "Due")
+                LegendDot(HighRed, "Overdue")
+                LegendDot(HolidayPurple, "Holiday")
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onToday) { Text("Today") }
+            }
         }
     }
 }
@@ -160,6 +213,7 @@ private fun DayCell(
     isSelected: Boolean,
     isToday: Boolean,
     tasks: List<TaskItem>,
+    isHoliday: Boolean,
     onClick: () -> Unit
 ) {
     val primary = MaterialTheme.colorScheme.primary
@@ -182,11 +236,25 @@ private fun DayCell(
         ) {
             Text(
                 "${day.dayOfMonth}",
-                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
+                color = when {
+                    isSelected -> MaterialTheme.colorScheme.onPrimary
+                    isHoliday -> HolidayPurple
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
+                fontWeight = if (isToday || isHoliday) FontWeight.Bold else FontWeight.Normal
             )
         }
         Spacer(Modifier.height(2.dp))
         Box(Modifier.size(5.dp).clip(CircleShape).background(if (isSelected) Color.Transparent else dotColor))
+    }
+}
+
+@Composable
+private fun LegendDot(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, end = 4.dp)) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
